@@ -1,0 +1,27 @@
+{
+  "input_path": "path/to/tif_files",
+  "output_dir": "output",
+  "output_name": null,
+  "voxel_spacing": [
+    0.005,
+    0.005,
+    0.005
+  ],
+  "downsample": 2,
+  "threshold": null,
+  "keep_largest_component": true,
+  "closing_radius": 2,
+  "smooth_sigma": 1.0,
+  "target_faces": 500000,
+  "smooth_iterations": 300,
+  "smooth_relaxation": 0.01,
+  "patch_diameter_um": 600.0,
+  "n_seeds": 500,
+  "min_patch_points": 50,
+  "build_axis": "Y",
+  "normal_threshold": 0.5,
+  "random_seed": 42,
+  "save_vtk": true,
+  "save_figures": true,
+  "save_3d_views": true
+}

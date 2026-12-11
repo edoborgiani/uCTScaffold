@@ -1,0 +1,191 @@
+# Tests the package, builds the desktop app for Windows, macOS and Linux and
+# publishes it on the GitHub release.
+#
+# - Every push to main and every pull request: the tests run on the three systems.
+# - Push a version tag (git tag v1.0.0 && git push origin v1.0.0): the app is
+#   built and a release for the tag is created with the three archives.
+# - Or publish a release on GitHub: the archives are attached to it.
+# - Or start it by hand (Actions -> Build app -> Run workflow): the builds are
+#   only kept as workflow artifacts, nothing is released.
+name: Build app
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A release created from a new tag can fire both the tag push and the release
+# event: build each version once.
+concurrency:
+  group: build-app-${{ github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || '' }}
+
+jobs:
+  test:
+    name: Tests (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows
+          - os: macos-latest
+            label: macOS
+          - os: ubuntu-22.04
+            label: Linux
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: OpenGL libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1 xvfb
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Tests
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python -m pytest -q; else python -m pytest -q; fi
+
+  build:
+    name: Build (${{ matrix.label }})
+    needs: test
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows
+          - os: macos-latest
+            label: macOS-AppleSilicon
+          - os: ubuntu-22.04
+            label: Linux
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: OpenGL libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Version
+        shell: bash
+        run: |
+          if [ -n "$TAG" ]; then
+            echo "APP_VERSION=$TAG" >> "$GITHUB_ENV"
+          else
+            echo "APP_VERSION=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build
+        run: python -m PyInstaller packaging/uctscaffold.spec --noconfirm
+
+      - name: Smoke test of the packaged command-line tool
+        shell: bash
+        run: |
+          case "${{ runner.os }}" in
+            Windows) CLI=dist/uCTScaffold/uCTScaffold-cli.exe ;;
+            macOS)   CLI=dist/uCTScaffold.app/Contents/MacOS/uCTScaffold-cli ;;
+            Linux)   CLI=dist/uCTScaffold/uCTScaffold-cli ;;
+          esac
+          python -c "import sys; sys.path.insert(0, 'tests'); from test_pipeline import make_stack; make_stack('smoke/stack')"
+          "$CLI" --version
+          "$CLI" init smoke/c.json --input smoke/stack
+          "$CLI" run smoke/c.json --set 'voxel_spacing=[0.02,0.02,0.02]' --set downsample=1 \
+            --set patch_diameter_um=300 --set min_patch_points=20 --set save_3d_views=false
+          test -f smoke/stack/output/stack_report.csv
+          test -f smoke/stack/output/stack_surface.vtk
+          cat smoke/stack/output/stack_report.csv
+
+      - name: Package
+        shell: bash
+        run: |
+          ARCHIVE="uCTScaffold-${APP_VERSION}-${{ matrix.label }}"
+          cd dist
+          case "${{ runner.os }}" in
+            Windows) 7z a -tzip "../${ARCHIVE}.zip" uCTScaffold > /dev/null; EXT=zip ;;
+            macOS)   ditto -c -k --keepParent uCTScaffold.app "../${ARCHIVE}.zip"; EXT=zip ;;
+            Linux)   tar -czf "../${ARCHIVE}.tar.gz" uCTScaffold; EXT=tar.gz ;;
+          esac
+          echo "ARCHIVE_FILE=${ARCHIVE}.${EXT}" >> "$GITHUB_ENV"
+          ls -lh "../${ARCHIVE}.${EXT}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVE_FILE }}
+          path: ${{ env.ARCHIVE_FILE }}
+          retention-days: 14
+
+  release:
+    name: Publish release
+    needs: build
+    if: github.event_name == 'release' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: archives
+          merge-multiple: true
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -lh archives
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "uCTScaffold $TAG" --generate-notes --notes "$(cat <<EOF
+          ## Desktop app
+
+          Download the file for your system below (under **Assets**), unzip it and start the app.
+          No Python installation is needed. See the
+          [README](https://github.com/${GH_REPO}/blob/${TAG}/README.md#desktop-app-no-python-needed)
+          for instructions.
+
+          | System | File |
+          |---|---|
+          | Windows | \`uCTScaffold-${TAG}-Windows.zip\` |
+          | macOS (Apple Silicon) | \`uCTScaffold-${TAG}-macOS-AppleSilicon.zip\` |
+          | Linux | \`uCTScaffold-${TAG}-Linux.tar.gz\` |
+
+          The app is not code-signed: on Windows click **More info → Run anyway**;
+          on macOS right-click the app → **Open** the first time.
+          EOF
+          )"
+          fi
+          gh release upload "$TAG" archives/* --clobber

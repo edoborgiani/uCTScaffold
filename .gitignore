@@ -1,4 +1,4 @@
-# === Output directory (all analysis results) ===
+# === Analysis results ===
 output/
 # Specific output files if created outside output/
 *.vtk
@@ -14,12 +14,15 @@ tif_files/
 # === Python ===
 __pycache__/
 *.py[cod]
-*.pyo
 *.egg-info/
 *.egg
-dist/
-build/
 *.so
+.pytest_cache/
+
+# === App build (PyInstaller) and CI smoke test ===
+build/
+dist/
+smoke/
 
 # === Jupyter ===
 .ipynb_checkpoints/
