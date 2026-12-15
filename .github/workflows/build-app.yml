@@ -96,7 +96,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1
+          sudo apt-get install -y libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1 xvfb
 
       - name: Install
         run: |
@@ -126,10 +126,13 @@ jobs:
           python -c "import sys; sys.path.insert(0, 'tests'); from test_pipeline import make_stack; make_stack('smoke/stack')"
           "$CLI" --version
           "$CLI" init smoke/c.json --input smoke/stack
-          "$CLI" run smoke/c.json --set 'voxel_spacing=[0.02,0.02,0.02]' --set downsample=1 \
+          # A virtual display on Linux, so that the 3D views are tested too.
+          RUN=""; if [ "$RUNNER_OS" = "Linux" ]; then RUN="xvfb-run -a"; fi
+          $RUN "$CLI" run smoke/c.json --set 'voxel_spacing=[0.02,0.02,0.02]' --set downsample=1 \
             --set patch_diameter_um=300 --set min_patch_points=20
           test -f smoke/stack/output/stack_report.csv
           test -f smoke/stack/output/stack_surface.vtk
+          if [ "$RUNNER_OS" = "Linux" ]; then test -f smoke/stack/output/stack_overview.png; fi
           cat smoke/stack/output/stack_report.csv
 
       - name: Package

@@ -21,6 +21,8 @@ datas = collect_data_files("pyvista")
 hiddenimports = collect_submodules(
     "pyvista", filter=lambda name: not any(s in name for s in ("trame", "jupyter", "ext.")))
 hiddenimports += collect_submodules("uctscaffold")
+# VTK imports these by name at run time and skips missing ones silently; array conversions then fail.
+hiddenimports += collect_submodules("vtkmodules.numpy_interface") + collect_submodules("vtkmodules.util")
 for dist in ("pyvista", "scikit-image", "tifffile", "imageio"):
     try:
         datas += copy_metadata(dist)
