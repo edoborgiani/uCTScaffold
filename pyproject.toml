@@ -26,7 +26,7 @@ notebook = ["jupyter", "trimesh", "pandas"]
 dev = ["pytest", "pyinstaller>=6"]
 
 [project.urls]
-Homepage = "https://github.com/edoborgiani/local_uCT_scaffold_topology"
+Homepage = "https://github.com/edoborgiani/uCTScaffold"
 
 [project.scripts]
 uctscaffold = "uctscaffold.cli:main"

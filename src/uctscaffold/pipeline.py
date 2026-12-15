@@ -54,7 +54,7 @@ def _write_csv(path: Path, header, rows) -> Path:
 def run(cfg: Config, log: Log = print, progress: Optional[Callable[[float], None]] = None) -> Result:
     """Run the full pipeline. `log` receives text messages, `progress` a value 0..1."""
     # Heavy imports are deferred so the GUI starts quickly.
-    from . import figures, surface, volume
+    from . import figures, render_check, surface, volume
 
     step = progress or (lambda _p: None)
     t0 = time.time()
@@ -68,7 +68,7 @@ def run(cfg: Config, log: Log = print, progress: Optional[Callable[[float], None
         log(f"[{time.time() - t0:7.1f}s] {msg}")
 
     def figure(key: str, make, *args, **kwargs) -> None:
-        """Write one figure; a failure (e.g. no OpenGL for a 3D view) is logged, not fatal."""
+        """Write one figure; a failure is logged, not fatal."""
         path = Path(f"{base}_{key}.png")
         try:
             out[key] = make(*args, path, **kwargs)
@@ -77,6 +77,10 @@ def run(cfg: Config, log: Log = print, progress: Optional[Callable[[float], None
             log(f"  WARNING: figure {path.name} not written: {exc}")
 
     plots, views = cfg.save_figures, cfg.save_figures and cfg.save_3d_views
+    if views and not render_check.rendering_works():
+        log("WARNING: 3D rendering does not work on this computer (no usable OpenGL); "
+            "the 3D views are skipped.")
+        views = False
 
     # 1. Load --------------------------------------------------------------
     stage(0.02, f"Loading {cfg.input_path}")

@@ -82,6 +82,21 @@ def test_multipage_tiff_and_3d_views(tmp_path):
     assert res.outputs["report"].is_file()
 
 
+def test_crash_of_the_3d_renderer_is_not_fatal(tmp_path, monkeypatch):
+    """Without OpenGL, VTK can kill the process: only the 3D views may be lost."""
+    import sys
+
+    from uctscaffold import render_check
+
+    monkeypatch.setattr(render_check, "_command", lambda: [sys.executable, "-c", "import os; os._exit(139)"])
+    stack = make_stack(tmp_path / "s")
+    lines = []
+    res = run(small_config(stack, downsample=2, min_patch_points=10, save_3d_views=True), log=lines.append)
+    assert any("3D views are skipped" in line for line in lines)
+    assert "overview" not in res.outputs and "roughness_patches" not in res.outputs
+    assert res.outputs["report"].is_file() and res.outputs["Pa300"].is_file()
+
+
 def test_cli(tmp_path):
     stack = make_stack(tmp_path / "stack")
     cfg_path = tmp_path / "c.json"

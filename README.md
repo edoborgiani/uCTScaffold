@@ -60,7 +60,7 @@ The app and the notebook give the same results: on the same data, every metric o
 
 ### Download and start
 
-Download the file for your system from the [**Releases**](https://github.com/edoborgiani/local_uCT_scaffold_topology/releases) page (under *Assets*), unzip it and start the app:
+Download the file for your system from the [**Releases**](https://github.com/edoborgiani/uCTScaffold/releases) page (under *Assets*), unzip it and start the app:
 
 | System | File | Start |
 |---|---|---|
@@ -157,8 +157,8 @@ Available fields: `Mean_Curvature`, `Gaussian_Curvature`, `k1`, `k2`, `Surface_C
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/edoborgiani/local_uCT_scaffold_topology.git
-   cd local_uCT_scaffold_topology
+   git clone https://github.com/edoborgiani/uCTScaffold.git
+   cd uCTScaffold
    ```
 
 2. **Create a virtual environment** (recommended)
@@ -199,8 +199,8 @@ Available fields: `Mean_Curvature`, `Gaussian_Curvature`, `k1`, `k2`, `Surface_C
 1. **Clone the repository**
 
    ```powershell
-   git clone https://github.com/edoborgiani/local_uCT_scaffold_topology.git
-   cd local_uCT_scaffold_topology
+   git clone https://github.com/edoborgiani/uCTScaffold.git
+   cd uCTScaffold
    ```
 
 2. **Create a virtual environment** (recommended)
@@ -231,8 +231,8 @@ Available fields: `Mean_Curvature`, `Gaussian_Curvature`, `k1`, `k2`, `Surface_C
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/edoborgiani/local_uCT_scaffold_topology.git
-   cd local_uCT_scaffold_topology
+   git clone https://github.com/edoborgiani/uCTScaffold.git
+   cd uCTScaffold
    ```
 
 2. **Create a virtual environment** (recommended)

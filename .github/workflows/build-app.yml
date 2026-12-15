@@ -127,7 +127,7 @@ jobs:
           "$CLI" --version
           "$CLI" init smoke/c.json --input smoke/stack
           "$CLI" run smoke/c.json --set 'voxel_spacing=[0.02,0.02,0.02]' --set downsample=1 \
-            --set patch_diameter_um=300 --set min_patch_points=20 --set save_3d_views=false
+            --set patch_diameter_um=300 --set min_patch_points=20
           test -f smoke/stack/output/stack_report.csv
           test -f smoke/stack/output/stack_surface.vtk
           cat smoke/stack/output/stack_report.csv
