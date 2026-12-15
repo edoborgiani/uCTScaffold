@@ -109,6 +109,26 @@ def test_cli(tmp_path):
     assert not (stack / "output" / "stack_pores.png").exists()
 
 
+@pytest.mark.parametrize("encoding", ["ascii", "cp1252"])
+@pytest.mark.parametrize("how", ["cli", "api"])
+def test_output_encoding_without_greek_letters(tmp_path, encoding, how):
+    """The log has µ and χ; an output encoding without them must not stop the run."""
+    import os
+    import subprocess
+    import sys
+
+    cfg_path = tmp_path / "c.json"
+    small_config(make_stack(tmp_path / "stack"), downsample=2, min_patch_points=10, save_figures=False).save(cfg_path)
+    api = "import sys; from uctscaffold import Config, run; run(Config.load(sys.argv[1]))"
+    cmd = ["-m", "uctscaffold", "run", str(cfg_path)] if how == "cli" else ["-c", api, str(cfg_path)]
+    done = subprocess.run([sys.executable, *cmd], capture_output=True,
+                          env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": encoding})
+    assert done.returncode == 0, done.stderr.decode("utf-8", "replace")
+    assert b"genus" in done.stdout
+    if how == "cli":
+        assert "χ" in done.stdout.decode("utf-8")
+
+
 def test_cli_reports_errors(tmp_path, capsys):
     cfg_path = tmp_path / "c.json"
     Config(input_path=str(tmp_path / "missing")).save(cfg_path)

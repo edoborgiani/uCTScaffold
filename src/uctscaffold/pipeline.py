@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import gc
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,6 +15,12 @@ import numpy as np
 from .config import Config
 
 Log = Callable[[str], None]
+
+
+def safe_print(text: str) -> None:
+    """print, replacing the characters that the output's encoding does not have."""
+    enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+    print(text.encode(enc, errors="replace").decode(enc))
 
 
 @dataclass
@@ -51,7 +58,7 @@ def _write_csv(path: Path, header, rows) -> Path:
     return path
 
 
-def run(cfg: Config, log: Log = print, progress: Optional[Callable[[float], None]] = None) -> Result:
+def run(cfg: Config, log: Log = safe_print, progress: Optional[Callable[[float], None]] = None) -> Result:
     """Run the full pipeline. `log` receives text messages, `progress` a value 0..1."""
     # Heavy imports are deferred so the GUI starts quickly.
     from . import figures, render_check, surface, volume

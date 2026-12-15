@@ -26,7 +26,16 @@ def _parse_override(text: str):
         return key, value  # plain string
 
 
+def _use_utf8_output() -> None:
+    """The log has characters such as µ and χ, which the default encoding of redirected
+    output (Windows) or of a packaged app (macOS) may not have: printing would fail."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv=None) -> int:
+    _use_utf8_output()
     p = argparse.ArgumentParser(prog="uctscaffold", description="µCT TIFF stack -> surface, roughness and topology metrics")
     p.add_argument("--version", action="version", version=f"uctscaffold {__version__}")
     sub = p.add_subparsers(dest="cmd")

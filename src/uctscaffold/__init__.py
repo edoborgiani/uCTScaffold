@@ -6,7 +6,9 @@ __version__ = "1.0.0"
 __all__ = ["Config", "run", "__version__"]
 
 
-def run(cfg, log=print, progress=None):
+def run(cfg, log=None, progress=None):
+    """Run the full pipeline; the log is printed unless a `log` function is given."""
     from .pipeline import run as _run
+    from .pipeline import safe_print
 
-    return _run(cfg, log=log, progress=progress)
+    return _run(cfg, log=log or safe_print, progress=progress)
